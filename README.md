@@ -99,7 +99,7 @@ cd ExamMind_Studio
 | `BOOTSTRAP_ADMIN_PASSWORD` | 空 | 新数据库初始化管理员时必填，至少 12 位 |
 | `DEEPSEEK_API_KEY` | 空 | 可选，启用 AI 功能 |
 | `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | 服务根地址，代码追加 `/v1/chat/completions` |
-| `SERVER_PORT` | `8081` | 后端端口，变更时同步修改前端代理 |
+| `SERVER_PORT` | `8081` | 后端端口，变更时在启动前端的终端中设置相同值 |
 
 PowerShell 示例，请替换示例口令：
 
@@ -139,6 +139,8 @@ npm run dev
 ```
 
 访问 **http://localhost:3001**，使用 `admin` 和首次初始化时设置的密码登录。前端开发服务器将 `/api` 代理到 http://localhost:8081。管理员创建学生后，学生可从登录页选择账号，首次登录需要修改初始密码。
+
+如果后端使用其他端口（如 `8082`），启动前端前也在该终端设置 `SERVER_PORT`。PowerShell 用 `$env:SERVER_PORT = '8082'`，macOS / Linux 用 `SERVER_PORT=8082 npm run dev`。前端页面仍由 Vite 提供，只有 `/api` 代理的目标端口改变。
 
 ## 构建与验证
 
