@@ -3,6 +3,14 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
+
+const portSetting = process.env.EXAM_SCREENSHOT_PORT ?? '4317';
+const port = Number(portSetting);
+if (!/^\d+$/.test(portSetting) || port < 1 || port > 65535) {
+  console.error('EXAM_SCREENSHOT_PORT must be an integer from 1 to 65535.');
+  process.exit(1);
+}
+const previewUrl = `http://127.0.0.1:${port}/`;
 const root = fileURLToPath(new URL('../exam_web/frontend/', import.meta.url));
 const require = createRequire(path.join(root, 'package.json'));
 const viteEntry = path.join(path.dirname(require.resolve('vite/package.json')), 'dist/node/index.js');
@@ -61,8 +69,8 @@ const server = await createServer({
         });
       },
     },
-  ], server: { host: '127.0.0.1', port: 4317, strictPort: true },
+  ], server: { host: '127.0.0.1', port, strictPort: true },
 });
 await server.listen();
-console.log('Synthetic screenshot preview: http://127.0.0.1:4317/?page=manage');
-console.log('Student preview: http://127.0.0.1:4317/?role=student&page=exam');
+console.log(`Synthetic screenshot preview: ${previewUrl}?page=manage`);
+console.log(`Student preview: ${previewUrl}?role=student&page=exam`);

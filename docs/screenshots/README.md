@@ -16,6 +16,15 @@ node scripts/preview_screenshots.mjs
 - 考试管理：http://127.0.0.1:4317/?page=exams
 - 学生面板：http://127.0.0.1:4317/?role=student&page=exam
 
+如果 `4317` 已被占用，可设置 `EXAM_SCREENSHOT_PORT`，再使用终端输出的网址。
+
+```powershell
+$env:EXAM_SCREENSHOT_PORT = '4318'
+node scripts/preview_screenshots.mjs
+```
+
+macOS / Linux 可运行 `EXAM_SCREENSHOT_PORT=4318 node scripts/preview_screenshots.mjs`。
+
 预览服务仅绑定本机地址，在 Vite 开发转换过程中注入演示会话和固定 API 响应；业务源码文件不会被改写。它用于重现截图，不是完整在线 Demo，也不支持新增题目、交卷、导出或真实 AI 分析。未知 API 不会被转发至实际后端。
 
 正常运行系统请按 [根目录 README](../../README.md) 启动前后端。
