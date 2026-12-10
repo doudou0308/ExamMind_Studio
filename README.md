@@ -189,3 +189,7 @@ CI 分别运行公开文件扫描、后端验证与前端构建。前端当前 `
 ## 许可证
 
 采用 [MIT License](LICENSE)。欢迎通过 Issue 反馈问题或提交 Pull Request。
+
+## 学生交卷回归测试
+
+后端 CI 使用一次性 MySQL 8 空库，自动建表并载入两道各 5 分的虚构单选题，验证学生登录、取题、一次交卷、重复交卷保护和成绩查询。无需 DeepSeek 密钥。如需在本地复现，仅在临时 MySQL 实例中创建空库 `exam_flow_test`，给 `exam_test` 授予该库权限。在后端目录设置 `RUN_EXAM_FLOW=true`、`EXAM_FLOW_PASSWORD` 及可选的 `EXAM_FLOW_PORT`（默认 3306），执行 `mvn verify`。每次使用新的测试库，演示数据不自动删除。
