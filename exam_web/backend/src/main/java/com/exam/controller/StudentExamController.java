@@ -331,18 +331,7 @@ public class StudentExamController {
     @GetMapping("/score-history")
     public Map<String, Object> scoreHistory() {
         long studentId = AuthContext.getCurrentUser().getId();
-        List<ExamRecord> records = recordDao.listByStudentId(studentId);
-        List<Map<String, Object>> list = records.stream()
-                .sorted((a, b) -> Long.compare(a.getId(), b.getId()))
-                .limit(5)
-                .map(r -> {
-                    Map<String, Object> item = new LinkedHashMap<>();
-                    item.put("examName", r.getStudentName());
-                    item.put("score", r.getScore());
-                    item.put("submitTime", r.getSubmitTime());
-                    return item;
-                }).collect(Collectors.toList());
-        return Map.of("ok", true, "data", list);
+        return Map.of("ok", true, "data", recordDao.recentScoreHistory(studentId));
     }
 
     /**

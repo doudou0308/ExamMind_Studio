@@ -204,6 +204,35 @@ public class ExamRecordDao {
         }
     }
 
+    public record ScorePoint(String examName, int score, String submitTime) {}
+
+    /** 先按交卷时间取最近五次，再按从早到晚的顺序绘图。 */
+    public List<ScorePoint> recentScoreHistory(long studentId) {
+        String sql = "SELECT e.exam_name, r.score, r.submit_time " +
+                     "FROM exam_record r LEFT JOIN exam e ON e.id = r.exam_id " +
+                     "WHERE r.student_id = ? ORDER BY r.submit_time DESC, r.id DESC LIMIT 5";
+        List<ScorePoint> points = new ArrayList<>(5);
+        Connection conn = null;
+        try {
+            conn = DBUtil.getConnection();
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setLong(1, studentId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        points.add(new ScorePoint(rs.getString("exam_name"), rs.getInt("score"),
+                                                  rs.getString("submit_time")));
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        } finally {
+            DBUtil.close(conn);
+        }
+        java.util.Collections.reverse(points);
+        return points;
+    }
+
     /**
      * 联表查询 —— 查询某个学生的所有考试记录，同时带上考试名称
      * 通过 LEFT JOIN exam 表获取 exam_name，用于学生端"我的成绩"页面

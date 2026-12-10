@@ -1,6 +1,7 @@
 package com.exam;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -32,14 +34,7 @@ class StudentExamFlowTest {
     @Test
     @Sql("/exam-flow.sql")
     void studentCanReadPersistedScoreAfterSubmitting() throws Exception {
-        String login = mvc.perform(post("/api/user/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"username":"demo_student","password":"demo-student-only"}
-                    """))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true))
-            .andReturn().getResponse().getContentAsString();
-        String token = json.readTree(login).at("/user/token").asText();
+        String token = login("demo_student", "demo-student-only");
 
         mvc.perform(get("/api/student/exam/questions/71003").header("Authorization", token))
             .andExpect(jsonPath("$.data.length()").value(2))
@@ -62,5 +57,42 @@ class StudentExamFlowTest {
         assertEquals(Integer.valueOf(5), db.queryForObject(
             "SELECT score FROM exam_record WHERE exam_id = 71003 AND student_id = 71000",
             Integer.class));
+    }
+
+    @Test
+    @Transactional
+    void recentScoresIncludeOnlyTheLatestFiveForThisStudentInChartOrder() throws Exception {
+        db.update("INSERT INTO user (id, username, password, role) VALUES " +
+                  "(72000, 'history_student', MD5('fixture-only'), 'student'), " +
+                  "(72001, 'other_student', MD5('fixture-only'), 'student')");
+        String token = login("history_student", "fixture-only");
+        // Insert an older exam late. Two submissions share a timestamp.
+        int[] days = {1, 3, 4, 5, 6, 2, 6};
+        for (int i = 0; i < days.length; i++) {
+            int exam = 72100 + i;
+            db.update("INSERT INTO exam (id, exam_name, admin_id) " +
+                      "SELECT ?, ?, id FROM user WHERE username = 'admin'", exam, "Paper " + i);
+            db.update("INSERT INTO exam_record (exam_id, student_id, score, submit_time) " +
+                      "VALUES (?, 72000, ?, ?)", exam, i, "2026-01-0" + days[i] + " 12:00:00");
+        }
+        db.update("INSERT INTO exam_record (exam_id, student_id, score, submit_time) " +
+                  "VALUES (72100, 72001, 99, '2026-01-07 12:00:00')");
+
+        mvc.perform(get("/api/student/score-history").header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(5))
+            .andExpect(jsonPath("$.data[*].score",
+                org.hamcrest.Matchers.contains(1, 2, 3, 4, 6)))
+            .andExpect(jsonPath("$.data[4].examName").value("Paper 6"))
+            .andExpect(jsonPath("$.data[4].submitTime").isString());
+    }
+
+    private String login(String username, String password) throws Exception {
+        String response = mvc.perform(post("/api/user/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("username", username, "password", password))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true))
+            .andReturn().getResponse().getContentAsString();
+        return json.readTree(response).at("/user/token").asText();
     }
 }
