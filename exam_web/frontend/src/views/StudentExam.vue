@@ -199,9 +199,9 @@
 
         <!-- 模块4：成绩图表 -->
         <div v-if="scoreList.length" class="card">
-          <div class="card-title">历次考试得分趋势</div>
+          <div class="card-title">最近五次考试得分趋势</div>
           <div class="chart">
-            <div v-for="s in scoreList" :key="s.submitTime" class="bar-col">
+            <div v-for="(s, position) in scoreList" :key="position" class="bar-col">
               <div class="bar" :style="{ height: barHeight(s.score) }">
                 <span class="bar-val">{{ s.score }}</span>
               </div>
