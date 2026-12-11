@@ -685,13 +685,14 @@ function stopCountdown() {
   }
 }
 
-/** 启动倒计时：每秒减1，归零后自动交卷 */
+/** 按截止时间刷新剩余秒数，后台标签页恢复时也能校准。 */
 function startCountdown(durationMinutes: number) {
   stopCountdown()
   remainingSeconds.value = durationMinutes * 60
+  const deadline = Date.now() + remainingSeconds.value * 1000
   countdownTimer = setInterval(() => {
-    remainingSeconds.value--
-    if (remainingSeconds.value <= 0) {
+    remainingSeconds.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+    if (remainingSeconds.value === 0) {
       stopCountdown()
       doSubmit()
     }

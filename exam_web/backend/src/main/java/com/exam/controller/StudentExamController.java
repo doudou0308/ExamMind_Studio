@@ -80,6 +80,7 @@ public class StudentExamController {
             // 统计这场考试一共有多少道题目
             int questionNum = examDao.countQuestions(e.getId());
             examInfo.put("questionCount", questionNum);
+            examInfo.put("duration", e.getDuration());
             examInfo.put("difficulty", e.getDifficulty());
             examInfo.put("createTime", e.getCreateTime());
             // 标记学生是否已经提交过这场考试

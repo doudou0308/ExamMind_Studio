@@ -36,6 +36,13 @@ class StudentExamFlowTest {
     void studentCanReadPersistedScoreAfterSubmitting() throws Exception {
         String token = login("demo_student", "demo-student-only");
 
+        mvc.perform(get("/api/student/exam/list").header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[?(@.id == 71003)].duration",
+                    org.hamcrest.Matchers.contains(15)))
+            .andExpect(jsonPath("$.data[?(@.id == 71004)].duration",
+                    org.hamcrest.Matchers.contains(0)));
+
         mvc.perform(get("/api/student/exam/questions/71003").header("Authorization", token))
             .andExpect(jsonPath("$.data.length()").value(2))
             .andExpect(jsonPath("$.data[0].answer").doesNotExist());
