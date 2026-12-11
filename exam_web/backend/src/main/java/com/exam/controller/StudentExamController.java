@@ -156,10 +156,6 @@ public class StudentExamController {
             return Map.of("ok", false, "msg", "请先作答再交卷");
         }
 
-        // 校验学生答案是否包含所有题目
-        if (answers.size() != examDao.countQuestions(examId)) {
-            return Map.of("ok", false, "msg", "请回答所有题目");
-        }
         try {
             // 委托 GradingService 执行判分（防重复、逐题比对、写库）
             ExamRecord record = gradingService.gradeAndSubmit(examId, studentId, answers);

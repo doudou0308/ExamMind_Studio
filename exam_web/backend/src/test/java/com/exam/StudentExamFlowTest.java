@@ -40,6 +40,18 @@ class StudentExamFlowTest {
             .andExpect(jsonPath("$.data.length()").value(2))
             .andExpect(jsonPath("$.data[0].answer").doesNotExist());
 
+        // A student may still have an older copy after a question was replaced.
+        String earlierPaper = json.writeValueAsString(Map.of(
+                "examId", 71003, "answers", Map.of("71001", "A", "70999", "B")));
+        mvc.perform(post("/api/student/exam/submit").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content(earlierPaper))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.ok").value(false))
+            .andExpect(jsonPath("$.score").doesNotExist());
+        assertEquals(Integer.valueOf(0), db.queryForObject(
+            "SELECT COUNT(*) FROM exam_record WHERE exam_id = 71003 AND student_id = 71000",
+            Integer.class));
+
         String answers = """
             {"examId":71003,"answers":{"71001":"A","71002":"A"}}
             """;
