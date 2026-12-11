@@ -63,10 +63,25 @@ public class GradingService {
         // 获取每题分值映射（题目ID → 分数，如 {3→2, 7→2, 12→1}）
         Map<Integer, Integer> scoreMap = examDao.listQuestionScores(examId);
 
-        // 获取正确答案映射（题目ID → 正确答案，如 {3→"A", 7→"B", 12→"C"}）
-        List<Integer> qidList = answers.keySet().stream()
-                .map(Integer::parseInt).collect(java.util.stream.Collectors.toList());
-        List<com.exam.model.Question> questions = questionDao.getByIds(qidList);
+        if (answers.size() != scoreMap.size()) {
+            throw new IllegalArgumentException("请回答所有题目");
+        }
+        Map<Integer, String> submitted = new LinkedHashMap<>();
+        try {
+            for (Map.Entry<String, String> answer : answers.entrySet()) {
+                submitted.put(Integer.parseInt(answer.getKey()), answer.getValue());
+            }
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("题号无效，请重新加载试卷");
+        }
+        if (!submitted.keySet().equals(scoreMap.keySet())) {
+            throw new IllegalArgumentException("题目与当前试卷不一致，请重新加载试卷");
+        }
+
+        List<com.exam.model.Question> questions = questionDao.getByIds(new ArrayList<>(scoreMap.keySet()));
+        if (questions.size() != scoreMap.size()) {
+            throw new IllegalStateException("试卷题目不完整，请联系管理员");
+        }
         Map<Integer, String> answerMap = new LinkedHashMap<>();
         for (com.exam.model.Question q : questions) {
             answerMap.put(q.getId(), q.getAnswer());
@@ -75,12 +90,12 @@ public class GradingService {
         // 逐题比对判分
         int totalScore = 0;
         StringBuilder detail = new StringBuilder();
-        for (Map.Entry<String, String> e : answers.entrySet()) {
-            int qid = Integer.parseInt(e.getKey());          // 题目ID
+        for (Map.Entry<Integer, String> e : submitted.entrySet()) {
+            int qid = e.getKey();          // 题目ID
             String studentAnswer = e.getValue();              // 学生答案（如 "A" 或 ""）
             String correctAnswer = answerMap.get(qid);        // 正确答案（从数据库查的）
             if (correctAnswer != null) {
-                int qScore = scoreMap.getOrDefault(qid, 1);   // 该题分值（默认1分）
+                int qScore = scoreMap.get(qid);
                 if (correctAnswer.equals(studentAnswer)) totalScore += qScore;  // 答对加分
                 if (detail.length() > 0) detail.append(",");  // 用逗号分隔各题
                 detail.append(qid).append(":").append(studentAnswer);  // 格式: "3:A"

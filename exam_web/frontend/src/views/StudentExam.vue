@@ -221,12 +221,14 @@
           </div>
           <div class="options">
             <label v-for="opt in ['A','B','C','D']" :key="opt" :class="{ chosen: answers[q.id] === opt }">
-              <input type="radio" :name="'q'+q.id" :value="opt" v-model="answers[q.id]" />{{ opt }}. {{ q['option'+opt] }}
+              <input type="radio" :name="'q'+q.id" :value="opt" v-model="answers[q.id]" :disabled="submitting" />{{ opt }}. {{ q['option'+opt] }}
             </label>
           </div>
         </div>
+        <p v-if="submitError" role="alert">{{ submitError }}</p>
         <div class="submit-bar">
-          <button class="btn-submit" @click="confirmSubmit = true">确认交卷</button>
+          <button v-if="submitError" :disabled="submitting" @click="backToList">返回考试列表</button>
+          <button class="btn-submit" :disabled="submitting" @click="confirmSubmit = true">{{ submitting ? '提交中…' : '确认交卷' }}</button>
         </div>
       </div>
 
@@ -511,6 +513,8 @@ const displayWrongList = computed(() => showKilled.value ? wrongList.value : fil
 const examData = ref<{ examName: string; data: Q[] } | null>(null)  // 当前考试数据（null=仪表盘，有值=答题中）
 const currentExamId = ref(0)                             // 正在作答的考试ID
 const answers = ref<Record<number, string>>({})          // 学生答案 { 题目ID: 答案选项 }
+const submitting = ref(false)
+const submitError = ref('')
 const confirmSubmit = ref(false)                         // 交卷确认弹窗
 const resultScore = ref<number | null>(null)             // 交卷后得分
 const totalQuestions = ref(0)                            // 总题数
@@ -719,18 +723,29 @@ async function enterExam(e: ExamItem) {
 
 /** 交卷：将数字键转换为字符串键 → 提交后端 → 显示得分 */
 async function doSubmit() {
-  if (!examData.value) return
-  stopCountdown()
-  const strAnswers: Record<string, string> = {}
-  for (const [k, v] of Object.entries(answers.value)) strAnswers[String(k)] = v
-  const r = await submitExam(currentExamId.value, strAnswers)
+  if (!examData.value || submitting.value || resultScore.value !== null) return
+  submitting.value = true
+  submitError.value = ''
   confirmSubmit.value = false
-  resultScore.value = r.score
-  totalQuestions.value = r.total
+  try {
+    const r = await submitExam(currentExamId.value, { ...answers.value })
+    if (!r.ok) {
+      submitError.value = r.msg || '交卷失败，请重试'
+      return
+    }
+    stopCountdown()
+    resultScore.value = r.score
+    totalQuestions.value = r.total
+  } catch {
+    submitError.value = '无法确认交卷结果，请检查网络或返回考试列表查看'
+  } finally {
+    submitting.value = false
+  }
 }
 
 /** 返回仪表盘：清除答题状态，重新加载数据 */
 function backToList() {
+  submitError.value = ''
   resultScore.value = null
   examData.value = null
   answers.value = {}
