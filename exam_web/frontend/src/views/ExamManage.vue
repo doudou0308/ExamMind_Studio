@@ -15,6 +15,8 @@
       <span class="tip">共 {{ exams.length }} 场考试</span>
     </div>
 
+    <p v-if="exportError" class="export-error" role="alert">{{ exportError }}</p>
+
     <!-- 考试列表表格 -->
     <table v-if="exams.length">
       <thead>
@@ -34,7 +36,9 @@
           <td class="col-act">
             <button class="btn-action" @click="viewResults(e)">查看成绩</button>
             <button class="btn-action" @click="viewDiscrimination(e)">区分度</button>
-            <a :href="exportExamUrl(e.id)" class="btn-export">导出Excel</a>
+            <button type="button" class="btn-export" :disabled="exportingId !== null" @click="downloadResults(e)">
+              {{ exportingId === e.id ? '正在导出…' : '导出Excel' }}
+            </button>
             <button v-if="e.status !== 'finished'" class="btn-finish" @click="doFinish(e)">结束考试</button>
             <button class="btn-del" @click="confirmDelete(e)">删除</button>
           </td>
@@ -201,7 +205,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { listExams, createExam, autoGenerateExam, deleteExam, finishExam, listQuestions, listExamRecords, getRecordDetail, exportExamUrl, getDiscrimination, getCategories } from '../api'
+import { listExams, createExam, autoGenerateExam, deleteExam, finishExam, listQuestions, listExamRecords, getRecordDetail, fetchExamExport, getDiscrimination, getCategories } from '../api'
 
 interface ExamItem { id: number; examName: string; questionCount: number; difficulty: number; createTime: string; status: string }
 interface Q { id: number; title: string; category: string; difficulty: number }
@@ -243,6 +247,8 @@ const showDisc = ref(null as any)   // 区分度弹窗关联的考试
 const discList = ref<any[]>([])     // 区分度数据列表
 
 /* ---- 成绩查看相关 ---- */
+const exportingId = ref<number | null>(null)
+const exportError = ref('')
 const resultExam = ref<ExamItem | null>(null) // 当前查看的考试
 const results = ref<any[]>([])       // 成绩列表
 const resultPage = ref(1)            // 成绩分页当前页码
@@ -289,6 +295,28 @@ function closeCreate() {
   autoDifficulty.value = 0
   duration.value = 0
   useGA.value = false
+}
+
+async function downloadResults(exam: ExamItem) {
+  if (exportingId.value !== null) return
+  exportingId.value = exam.id
+  exportError.value = ''
+  try {
+    const blob = await fetchExamExport(exam.id)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    const name = exam.examName.replace(/[<>:"/\\|?*]/g, '_').trim()
+    link.download = `${name || '考试'}_成绩.xlsx`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch (error) {
+    exportError.value = error instanceof Error && !(error instanceof TypeError)
+      ? error.message
+      : '成绩导出失败，请检查网络后重试。'
+  } finally {
+    exportingId.value = null
+  }
 }
 
 /** 打开某场考试的成绩列表 */
@@ -358,6 +386,8 @@ async function doDelete() {
 .btn-danger { background: #e53e3e; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-size: 14px }
 .btn-action { background: none; color: #4f46e5; border: 1px solid #4f46e5; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; margin-left: 8px }
 .btn-export { background: none; color: #38a169; border: 1px solid #38a169; padding: 4px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; text-decoration: none; margin-left: 8px; display: inline-block }
+.btn-export:disabled { opacity: .55; cursor: wait }
+.export-error { color: #b91c1c; margin: 0 0 12px }
 .col-act { white-space: nowrap }
 table { width: 100%; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.1) }
 th, td { padding: 10px 12px; text-align: left; font-size: 14px; border-bottom: 1px solid #f0f0f0; vertical-align: middle }

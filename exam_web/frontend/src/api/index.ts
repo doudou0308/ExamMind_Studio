@@ -159,9 +159,17 @@ export async function getRecordDetail(recordId: number) {
   return res.json()
 }
 
-/** 管理员 - 导出考试成绩为 Excel 文件的下载链接 */
-export function exportExamUrl(examId: number) {
-  return `/api/admin/exam/export/${examId}?token=${encodeURIComponent(store.token)}`
+/** 管理员 - 下载考试成绩表 */
+export async function fetchExamExport(examId: number) {
+  const res = await fetch(`/api/admin/exam/export/${examId}`, { headers: headers() })
+  if (res.status === 401) throw new Error('登录已失效，请重新登录。')
+  if (res.status === 403) throw new Error('只有管理员可以导出成绩。')
+  if (res.status === 404) throw new Error('找不到该考试，请刷新考试列表。')
+  const type = res.headers.get('Content-Type')?.split(';', 1)[0].trim()
+  if (!res.ok || type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+    throw new Error('成绩导出失败，请稍后重试。')
+  }
+  return res.blob()
 }
 
 /** 管理员 - 题目区分度分析（衡量每道题区分高水平/低水平学生的能力） */
