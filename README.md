@@ -49,6 +49,7 @@ AI 功能需要自行配置 DeepSeek 密钥并承担相应 API 费用。不配�
 
 ## 近期更新
 
+- 考试管理页通过认证请求下载 Excel 成绩表，下载失败时会就地提示原因并恢复下载按钮。
 - 后台路由统一校验管理员角色。CI 覆盖权限回归、MySQL 集成测试和前端构建。 [PR #9](https://github.com/doudou0308/ExamMind_Studio/pull/9) · [PR #10](https://github.com/doudou0308/ExamMind_Studio/pull/10)
 - 学生端显示配置的考试时长并校准倒计时。交卷时核对题号，提交失败后仍可重试。 [PR #8](https://github.com/doudou0308/ExamMind_Studio/pull/8) · [PR #7](https://github.com/doudou0308/ExamMind_Studio/pull/7)
 - 最近五次成绩按时间顺序绘图。新增 MySQL 集成测试验证交卷后可读取持久化的成绩。 [PR #6](https://github.com/doudou0308/ExamMind_Studio/pull/6) · [PR #5](https://github.com/doudou0308/ExamMind_Studio/pull/5)

@@ -1,6 +1,5 @@
 package com.exam.controller;
 
-import com.exam.config.AuthContext;
 import com.exam.dao.ExamDao;
 import com.exam.dao.ExamRecordDao;
 import com.exam.dao.UserDao;
@@ -34,28 +33,19 @@ public class ExportController {
 
     /**
      * 导出考试成绩为 Excel
-     * GET /api/admin/exam/export/{examId}?token=xxx
+     * GET /api/admin/exam/export/{examId}，由认证拦截器校验管理员身份
      *
      * @param examId   路径参数：考试ID
-     * @param token    查询参数：管理员认证令牌
      * @param response HTTP 响应对象，用于向浏览器输出 Excel 文件流
      */
     @GetMapping("/export/{examId}")                                // 映射 GET 请求，{examId} 为路径变量
     public void export(@PathVariable long examId,                   // @PathVariable：从 URL 路径中提取考试ID
-                       @RequestParam String token,                  // @RequestParam：从 URL 查询参数中提取 token
                        HttpServletResponse response) throws Exception {
 
-        // ========== 步骤1：身份认证 ==========
-        if (token == null || AuthContext.getUserByToken(token) == null) {  // token 为空或无效
-            response.setStatus(401);                                       // HTTP 401 Unauthorized
-            response.getWriter().write("{\"ok\":false,\"msg\":\"token无效\"}"); // 返回 JSON 错误信息
-            return;                                                        // 终止请求
-        }
-
-        // ========== 步骤2：查询考试信息 ==========
         Exam exam = examDao.getById(examId);                               // 根据考试ID从数据库查询考试
         if (exam == null) {                                                // 考试不存在
             response.setStatus(404);                                       // HTTP 404 Not Found
+            response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"ok\":false,\"msg\":\"考试不存在\"}");
             return;
         }
@@ -114,7 +104,8 @@ public class ExportController {
 
         // ========== 步骤6：输出 Excel 文件 ==========
         String fileName = URLEncoder.encode(                                 // URL编码文件名中的中文
-                exam.getExamName() + "_成绩.xlsx", "UTF-8");                 // 文件名：考试名_成绩.xlsx
+                exam.getExamName() + "_成绩.xlsx", "UTF-8").replace("+", "%20");                 // 文件名：考试名_成绩.xlsx
+        response.setHeader("Cache-Control", "no-store");
         response.setContentType(                                             // 设置响应内容类型
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); // Excel 的 MIME 类型
         response.setHeader("Content-Disposition",                            // 设置响应头

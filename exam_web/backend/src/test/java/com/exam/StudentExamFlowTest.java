@@ -1,7 +1,9 @@
 package com.exam;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayInputStream;
 import java.util.Map;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -76,6 +78,30 @@ class StudentExamFlowTest {
         assertEquals(Integer.valueOf(5), db.queryForObject(
             "SELECT score FROM exam_record WHERE exam_id = 71003 AND student_id = 71000",
             Integer.class));
+    }
+
+    @Test
+    @Transactional
+    void adminCanDownloadExcelWithAuthorizationHeader() throws Exception {
+        db.update("INSERT INTO exam (id, exam_name, admin_id) " +
+                  "SELECT 73000, 'Export sample', id FROM user WHERE username = 'admin'");
+        String admin = login("admin", "synthetic-admin-only");
+
+        byte[] file = mvc.perform(get("/api/admin/exam/export/73000").header("Authorization", admin))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Cache-Control", "no-store"))
+            .andExpect(header().string("Content-Disposition",
+                org.hamcrest.Matchers.containsString("Export%20sample")))
+            .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+            .andReturn().getResponse().getContentAsByteArray();
+
+        try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(file))) {
+            assertEquals("成绩表", workbook.getSheetAt(0).getSheetName());
+            assertEquals("得分", workbook.getSheetAt(0).getRow(0).getCell(2).getStringCellValue());
+        }
+        mvc.perform(get("/api/admin/exam/export/73000").param("token", admin))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/admin/exam/export/73000")).andExpect(status().isUnauthorized());
     }
 
     @Test
