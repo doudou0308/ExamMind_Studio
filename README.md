@@ -47,6 +47,12 @@
 
 AI 功能需要自行配置 DeepSeek 密钥并承担相应 API 费用。不配置密钥时，题库与考试等基础功能仍可使用，AI 请求会提示未配置。
 
+## 近期更新
+
+- 后台路由统一校验管理员角色。CI 覆盖权限回归、MySQL 集成测试和前端构建。 [PR #9](https://github.com/doudou0308/ExamMind_Studio/pull/9) · [PR #10](https://github.com/doudou0308/ExamMind_Studio/pull/10)
+- 学生端显示配置的考试时长并校准倒计时。交卷时核对题号，提交失败后仍可重试。 [PR #8](https://github.com/doudou0308/ExamMind_Studio/pull/8) · [PR #7](https://github.com/doudou0308/ExamMind_Studio/pull/7)
+- 最近五次成绩按时间顺序绘图。新增 MySQL 集成测试验证交卷后可读取持久化的成绩。 [PR #6](https://github.com/doudou0308/ExamMind_Studio/pull/6) · [PR #5](https://github.com/doudou0308/ExamMind_Studio/pull/5)
+
 ## 技术栈与结构
 
 后端使用 Java 17、Spring Boot 2.7.18、JDBC、Druid 和 Apache POI；前端使用 Vue 3、TypeScript 和 Vite 5；数据库使用 MySQL 8。
