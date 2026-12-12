@@ -4,6 +4,7 @@ import com.exam.model.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.HandlerMapping;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -40,8 +41,9 @@ public class AuthInterceptor implements HandlerInterceptor {
         // 浏览器跨域预检请求（CORS preflight）直接放行，不校验 token
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
 
-        // 获取请求路径，用于判断是否为登录接口或白名单接口
-        String path = request.getRequestURI();
+        // 使用 MVC 匹配的路由，避免把部署上下文路径当成业务路径。
+        Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        String path = pattern instanceof String route ? route : request.getRequestURI();
 
         // 白名单：登录接口和获取学生名单接口无需 token
         if ("/api/user/login".equals(path) || "/api/user/student-names".equals(path)) return true;
@@ -64,27 +66,19 @@ public class AuthInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // 验证通过，将用户信息绑定到当前线程
-        AuthContext.setCurrentUser(user);
-
-        // Step 3：权限检查——以下接口仅允许 admin 角色访问
-        if (path.startsWith("/api/user/add") 
+        boolean adminOnly = path.startsWith("/api/admin/")
+                || path.startsWith("/api/user/add")
                 || path.startsWith("/api/user/delete")
                 || path.startsWith("/api/user/reset-password")
-                || path.startsWith("/api/question/add") 
+                || path.startsWith("/api/question/add")
                 || path.startsWith("/api/question/update")
-                || path.startsWith("/api/question/delete")
-                || path.startsWith("/api/admin/exam/create") 
-                || path.startsWith("/api/admin/exam/delete")
-                || path.startsWith("/api/admin/exam/export")
-                || path.startsWith("/api/admin/deepseek")
-                || path.startsWith("/api/admin/wiki")) {
-            if (!"admin".equals(user.getRole())) {
-                sendError(response, 403, "权限不足");
-                return false;
-            }
+                || path.startsWith("/api/question/delete");
+        if (adminOnly && !"admin".equals(user.getRole())) {
+            sendError(response, 403, "权限不足");
+            return false;
         }
 
+        AuthContext.setCurrentUser(user);
         return true;
     }
 
